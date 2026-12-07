@@ -1,29 +1,18 @@
 
-import { Feather, Plus } from "lucide-react";
+import { Wallet } from "lucide-react";
 
-function Navbar({ onNewPost }) {
+function Navbar() {
   return (
-    <nav className="bg-white border-b border-pink-100 px-10 py-5 flex justify-between items-center">
+    <nav className="bg-white border-b px-6 py-4">
+      <div className="max-w-7xl mx-auto flex items-center gap-3">
+        <div className="bg-blue-600 p-2 rounded-lg">
+          <Wallet className="text-white" size={24} />
+        </div>
 
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
-          <Feather className="text-orange-600" size={26} />
-          BlogHub 
+        <h1 className="text-xl font-bold text-gray-800">
+          Expense Tracker
         </h1>
-
-        <p className="text-sm text-gray-500 mt-1">
-          Create, publish & manage your editorial stories
-        </p>
       </div>
-
-      <button
-        onClick={onNewPost}
-        className="flex items-center gap-2 bg-orange-600 hover:bg-orange-700 text-white px-6 py-3 rounded-xl font-semibold"
-      >
-        <Plus size={19} />
-        New Post
-      </button>
-
     </nav>
   );
 }

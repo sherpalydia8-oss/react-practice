@@ -2,27 +2,97 @@
 import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import AddExpense from "./AddExpenses";
+import axios from "axios";
 
-function Expenses({ expenses=[], setExpenses }) {
+function Expenses({ expenses = [], setExpenses }) {
+
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [editExpense, setEditExpense] = useState(null);
+                                 
+  const fetchExpenses = async () => {
+    try {
+      const response = await axios.get(
+        "http://localhost:8000/expense/getAll"
+      );
 
-  const addExpense = (newExpense) => {
-    setExpenses((previousExpenses) => [
-      ...previousExpenses,
-      newExpense
-    ]);
-    setShowForm(false);
+      const finalResponse = response.data;
+      setExpenses(finalResponse.data);
+
+    } catch (err) {
+      console.log(err);
+    }
   };
 
-  const deleteExpense = (id) => {
-    setExpenses((previousExpenses) =>
-      previousExpenses.filter((item) => item.id !== id)
-    );
+  const addExpense = async (expense) => {
+    try {
+
+      console.log("Parent received expense:", expense);
+
+        const newExpense = {
+            title: expense.title,
+            amount: expense.amount,
+            category: expense.category,
+            date: expense.date
+        };
+
+      if (!editExpense) {
+        const res = await axios.post(
+          "http://localhost:8000/expense/create",
+          newExpense
+        );
+
+        console.log(res);
+
+      } else {
+        const res = await axios.put(
+         `http://localhost:8000/expense/put/${editExpense._id}`,
+          newExpense
+        );
+
+        console.log(res);
+        setEditExpense(null);
+      }
+
+      fetchExpenses();
+      setShowForm(false);
+
+    } catch (err) {
+      console.log(err);
+    }
+  };
+
+  const deleteExpense = async (id) => {
+
+  const confirmDelete = window.confirm(
+    "Are you sure you want to delete this expense?"
+  );
+
+  if (confirmDelete) {
+    try {
+      const res = await axios.delete(
+        `http://localhost:8000/expense/delete/${id}`
+      );
+
+      console.log("Delete response:", res.data);
+
+      fetchExpenses();
+
+    } catch (err) {
+      console.log("Delete error:", err.response?.data || err.message);
+      alert("Delete failed!");
+    }
+  }
+};
+
+  const handleEdit = (item) => {
+    setEditExpense(item);
+    setShowForm(true);
   };
 
   const filteredExpenses = expenses.filter((item) => {
+
     const matchesSearch = item.title
       .toLowerCase()
       .includes(search.toLowerCase());
@@ -36,6 +106,7 @@ function Expenses({ expenses=[], setExpenses }) {
 
   return (
     <div className="mt-8">
+
       <div className="border-b border-gray-200">
         <button className="border-b-2 border-blue-600 px-4 py-3 font-semibold text-blue-600">
           Expenses
@@ -43,27 +114,38 @@ function Expenses({ expenses=[], setExpenses }) {
       </div>
 
       <div className="mt-6 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+
         <h2 className="text-xl font-bold">
           Expense History
         </h2>
 
         <button
-          onClick={() => setShowForm(true)}
+          onClick={() => {
+            setEditExpense(null);
+            setShowForm(true);
+          }}
           className="rounded-lg bg-blue-600 px-4 py-3 font-medium text-white hover:bg-blue-700"
         >
           + Add Expense
         </button>
+
       </div>
 
       {showForm && (
         <AddExpense
           onAddExpense={addExpense}
-          onCancel={() => setShowForm(false)}
+          onCancel={() => {
+            setShowForm(false);
+            setEditExpense(null);
+          }}
+          editExpense={editExpense}
         />
       )}
 
       <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+
         <div className="mb-6 flex flex-col gap-3 sm:flex-row">
+
           <input
             type="text"
             placeholder="Search expenses..."
@@ -85,10 +167,13 @@ function Expenses({ expenses=[], setExpenses }) {
             <option value="Education">Education</option>
             <option value="Other">Other</option>
           </select>
+
         </div>
 
         <div className="overflow-x-auto">
+
           <table className="w-full text-left">
+
             <thead>
               <tr className="border-b bg-gray-50 text-gray-500">
                 <th className="px-4 py-4">Date</th>
@@ -100,8 +185,11 @@ function Expenses({ expenses=[], setExpenses }) {
             </thead>
 
             <tbody>
+
               {filteredExpenses.map((item) => (
-                <tr key={item.id} className="border-b">
+
+                <tr key={item._id} className="border-b hover:bg-gray-50">
+
                   <td className="whitespace-nowrap px-4 py-4">
                     {item.date}
                   </td>
@@ -121,20 +209,31 @@ function Expenses({ expenses=[], setExpenses }) {
                   </td>
 
                   <td className="px-4 py-4">
+
                     <div className="flex justify-end gap-2">
-                      <button className="rounded-lg border p-2 hover:bg-gray-100">
+
+                      <button
+                        onClick={() => handleEdit(item)}
+                        className="rounded-lg border p-2 hover:bg-gray-100"
+                        title="Edit Expense"
+                      >
                         <Pencil size={17} />
                       </button>
 
                       <button
-                        onClick={() => deleteExpense(item.id)}
+                        onClick={() => deleteExpense(item._id)}
                         className="rounded-lg border p-2 text-red-500 hover:bg-red-50"
+                        title="Delete Expense"
                       >
                         <Trash2 size={17} />
                       </button>
+
                     </div>
+
                   </td>
+
                 </tr>
+
               ))}
 
               {filteredExpenses.length === 0 && (
@@ -144,10 +243,15 @@ function Expenses({ expenses=[], setExpenses }) {
                   </td>
                 </tr>
               )}
+
             </tbody>
+
           </table>
+
         </div>
+
       </div>
+
     </div>
   );
 }
